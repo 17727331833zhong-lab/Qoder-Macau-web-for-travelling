@@ -93,16 +93,25 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Micr
 .shop-card .get-btn.done{border-color:#27ae60;color:#27ae60;background:rgba(39,174,96,.1)}
 .shop-card .restock{position:absolute;top:-6px;right:-6px;background:var(--brick-red);color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;animation:pulse 1.5s infinite}
 .shop-card .map-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:var(--gold);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#shop-map { border-radius: 16px; border: 2px solid rgba(245,197,66,0.3); }
 /* ========== PHOTO PAGE ========== */
 #page-photo .photo-map{width:100%;height:300px;border-radius:var(--radius);margin:10px 0;overflow:hidden}
 .photo-tpl-section{padding:0 16px;margin-top:10px}
 .photo-tpl-section h3{font-size:14px;color:var(--gold);margin-bottom:8px}
-.tpl-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;-webkit-overflow-scrolling:touch}
-.tpl-item{min-width:80px;height:80px;border-radius:12px;border:2px solid rgba(255,255,255,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:12px;flex-shrink:0;background:rgba(255,255,255,.05)}
-.tpl-item.active{border-color:var(--gold);background:rgba(245,197,66,.1)}
-.tpl-item .emoji{font-size:24px;margin-bottom:4px}
-.pose-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px;margin-top:10px}
-.pose-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid rgba(255,255,255,.1)}
+.tpl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tpl-item{cursor:pointer;text-align:center}
+.tpl-preview{width:100%;aspect-ratio:1;border-radius:8px;border:2px solid transparent;transition:all 0.3s}
+.tpl-item.active .tpl-preview{border-color:var(--gold);box-shadow:0 0 10px rgba(245,197,66,0.5)}
+.tpl-label{font-size:10px;color:#ccc;display:block;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl-categories{display:flex;flex-direction:column;gap:12px}
+.tpl-cat-group{background:rgba(255,255,255,0.05);border-radius:12px;padding:10px}
+.tpl-cat-title{color:var(--gold);font-size:14px;margin:0 0 8px 0;font-weight:600}
+.pose-item{position:relative;border-radius:12px;overflow:hidden}
+.pose-item img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.pose-info{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,0.8));padding:20px 8px 8px;color:#fff}
+.pose-info b{font-size:11px;display:block}
+.pose-info small{font-size:9px;color:#ccc}
+#pose-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .capture-area{text-align:center;padding:16px;margin-top:10px}
 .capture-btn{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#e8a820);border:4px solid #fff;font-size:28px;cursor:pointer;box-shadow:0 4px 20px rgba(245,197,66,.4)}
 .capture-btn:active{transform:scale(.9)}
@@ -350,6 +359,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Micr
     <h2>周边获取</h2>
     <div class="pt">Lojas de Merchandising</div>
   </div>
+  <div id="shop-map" style="width:100%;height:250px;border-radius:16px;margin-bottom:12px;z-index:1;"></div>
   <div id="shop-list"></div>
 </div>
 
@@ -482,7 +492,7 @@ const SHARED_CHECKINS_KEY = 'wangxia_shared_checkins';
 let state = loadState();
 let sharedCheckins = loadSharedCheckins();
 let is_admin = false;
-let photoMap=null, foodMap=null, adminMap=null;
+let photoMap=null, foodMap=null, adminMap=null, shopMap=null;
 let currentPrintIdx = 0;
 let selectedTemplate = 'tile';
 let adminTabIdx = 0;
@@ -559,24 +569,24 @@ function defaultShops(){
 
 function defaultRestaurants(){
   return [
-    {id:'r1',name:'安德鲁蛋挞',nameEn:'Lord Stow\'s',cuisine:'甜品',desc:'澳门最正宗的葡式蛋挞，酥脆外皮配焦糖蛋奶',stars:5,addr:'路环挞沙街1号',lat:22.1278,lng:113.5598,price:'MOP 11/个'},
-    {id:'r2',name:'玛嘉烈蛋挞',nameEn:'Margaret\'s',cuisine:'甜品',desc:'与安德鲁同源的蛋挞名店，位于新马路附近',stars:5,addr:'新马路营地街17B',lat:22.1935,lng:113.5431,price:'MOP 11/个'},
-    {id:'r3',name:'诚昌水蟹粥',nameEn:'Sei Kee Cafe',cuisine:'粥粉面',desc:'招牌水蟹粥，鲜甜无比，绵密粥底配新鲜蟹肉',stars:4,addr:'氹仔官也街28号',lat:22.1565,lng:113.5555,price:'MOP 80-120'},
-    {id:'r4',name:'大利来记猪扒包',nameEn:'Tai Lei Loi Kei',cuisine:'茶餐厅',desc:'外脆内嫩的猪扒配松脆面包，澳门必食',stars:4,addr:'氹仔官也街35号',lat:22.1562,lng:113.5558,price:'MOP 42'},
-    {id:'r5',name:'牛记咖喱',nameEn:'A Vaca',cuisine:'其他',desc:'地道澳门咖喱牛杂，浓郁香辣，街头风味',stars:4,addr:'营地街49号',lat:22.1944,lng:113.5399,price:'MOP 50-70'},
-    {id:'r6',name:'黄枝记粥面',nameEn:'Wong Chi Kei',cuisine:'粥粉面',desc:'老字号粥面专家，云吞面与及第粥远近闻名',stars:4,addr:'议事亭前地17号',lat:22.1940,lng:113.5402,price:'MOP 40-60'},
-    {id:'r7',name:'恒友鱼蛋',nameEn:'Hang Yu',cuisine:'手信',desc:'弹牙鱼蛋配甜辣酱，排队也要食的街头小食',stars:4,addr:'氹仔官也街111号',lat:22.1560,lng:113.5552,price:'MOP 25-35'},
-    {id:'r8',name:'莫义记',nameEn:'Moxi',cuisine:'甜品',desc:'榴莲雪糕与木糠布丁，百年老字号甜品店',stars:4,addr:'氹仔官也街118号',lat:22.1563,lng:113.5553,price:'MOP 30-50'},
-    {id:'r9',name:'义顺牛奶公司',nameEn:'Yee Shun',cuisine:'甜品',desc:'双皮奶与姜撞奶，传统广式甜品名店',stars:4,addr:'新马路60号',lat:22.1935,lng:113.5410,price:'MOP 28-40'},
-    {id:'r10',name:'南屏雅叙',nameEn:'Nam Peng',cuisine:'茶餐厅',desc:'澳门最古老茶餐厅之一，叉烧蛋饭与奶茶',stars:4,addr:'福隆新街32号',lat:22.1950,lng:113.5395,price:'MOP 35-55'},
-    {id:'r11',name:'坤记糕品',nameEn:'Kun Tak',cuisine:'手信',desc:'百年糕饼老店，白糖糕、马拉糕、椰汁糕',stars:3,addr:'神父街38号',lat:22.1930,lng:113.5425,price:'MOP 15-30'},
-    {id:'r12',name:'杨六牛杂',nameEn:'Yeung Luk',cuisine:'其他',desc:'秘制牛杂，软烂入味，配上甜面酱绝配',stars:4,addr:'十月五日街77号',lat:22.1955,lng:113.5415,price:'MOP 45-65'},
-    {id:'r13',name:'荣记豆腐面食',nameEn:'Weng Kei',cuisine:'粥粉面',desc:'手工豆腐与鲜虾云吞面，实惠又美味',stars:3,addr:'圣保禄街58号',lat:22.1947,lng:113.5393,price:'MOP 30-45'},
-    {id:'r14',name:'六记粥面',nameEn:'Luk Kee',cuisine:'粥粉面',desc:'深夜粥面档，水蟹粥与鲜虾粥暖胃首选',stars:4,addr:'渡船街51B号',lat:22.1960,lng:113.5412,price:'MOP 50-80'},
-    {id:'r15',name:'柠檬车露',nameEn:'Lemoncello',cuisine:'甜品',desc:'手工意式雪糕，柠檬与芒果口味最受欢迎',stars:4,addr:'氹仔官也街110A号',lat:22.1564,lng:113.5554,price:'MOP 35-50'},
-    {id:'r16',name:'熊猫小厨',nameEn:'Panda Chef',cuisine:'茶餐厅',type:'茶餐厅',desc:'本地人推荐的港式茶餐厅，菠萝油与丝袜奶茶',stars:3,addr:'区长街7号',lat:22.1933,lng:113.5428,price:'MOP 35-55'},
-    {id:'r17',name:'大利咖啡室',nameEn:'Trattoria',cuisine:'葡国菜',desc:'正宗葡国餐，非洲鸡与葡式焗鸭饭',stars:4,addr:'阿布雷乌努内斯街7号',lat:22.1938,lng:113.5435,price:'MOP 80-150'},
-    {id:'r18',name:'巴黎人法式料理',nameEn:'Parisian Macao',cuisine:'葡国菜',desc:'高端法式料理，位于巴黎人酒店内',stars:5,addr:'巴黎人酒店',lat:22.1460,lng:113.5680,price:'MOP 300-800'}
+    {id:'r1',name:'安德鲁蛋挞',nameEn:'Lord Stow\'s',cuisine:'甜品',desc:'澳门最正宗的葡式蛋挞，酥脆外皮配焦糖蛋奶',stars:5,addr:'路环挞沙街1号',lat:22.1278,lng:113.5598,price:'MOP 11/个',image:'images/food1.png'},
+    {id:'r2',name:'玛嘉烈蛋挞',nameEn:'Margaret\'s',cuisine:'甜品',desc:'与安德鲁同源的蛋挞名店，位于新马路附近',stars:5,addr:'新马路营地街17B',lat:22.1935,lng:113.5431,price:'MOP 11/个',image:'images/food1.png'},
+    {id:'r3',name:'诚昌水蟹粥',nameEn:'Sei Kee Cafe',cuisine:'粥粉面',desc:'招牌水蟹粥，鲜甜无比，绵密粥底配新鲜蟹肉',stars:4,addr:'氹仔官也街28号',lat:22.1565,lng:113.5555,price:'MOP 80-120',image:'images/food2.png'},
+    {id:'r4',name:'大利来记猪扒包',nameEn:'Tai Lei Loi Kei',cuisine:'茶餐厅',desc:'外脆内嫩的猪扒配松脆面包，澳门必食',stars:4,addr:'氹仔官也街35号',lat:22.1562,lng:113.5558,price:'MOP 42',image:'images/food3.png'},
+    {id:'r5',name:'牛记咖喱',nameEn:'A Vaca',cuisine:'其他',desc:'地道澳门咖喱牛杂，浓郁香辣，街头风味',stars:4,addr:'营地街49号',lat:22.1944,lng:113.5399,price:'MOP 50-70',image:'images/food8.png'},
+    {id:'r6',name:'黄枝记粥面',nameEn:'Wong Chi Kei',cuisine:'粥粉面',desc:'老字号粥面专家，云吞面与及第粥远近闻名',stars:4,addr:'议事亭前地17号',lat:22.1940,lng:113.5402,price:'MOP 40-60',image:'images/food5.png'},
+    {id:'r7',name:'恒友鱼蛋',nameEn:'Hang Yu',cuisine:'手信',desc:'弹牙鱼蛋配甜辣酱，排队也要食的街头小食',stars:4,addr:'氹仔官也街111号',lat:22.1560,lng:113.5552,price:'MOP 25-35',image:'images/food6.png'},
+    {id:'r8',name:'莫义记',nameEn:'Moxi',cuisine:'甜品',desc:'榴莲雪糕与木糠布丁，百年老字号甜品店',stars:4,addr:'氹仔官也街118号',lat:22.1563,lng:113.5553,price:'MOP 30-50',image:'images/food7.png'},
+    {id:'r9',name:'义顺牛奶公司',nameEn:'Yee Shun',cuisine:'甜品',desc:'双皮奶与姜撞奶，传统广式甜品名店',stars:4,addr:'新马路60号',lat:22.1935,lng:113.5410,price:'MOP 28-40',image:'images/food7.png'},
+    {id:'r10',name:'南屏雅叙',nameEn:'Nam Peng',cuisine:'茶餐厅',desc:'澳门最古老茶餐厅之一，叉烧蛋饭与奶茶',stars:4,addr:'福隆新街32号',lat:22.1950,lng:113.5395,price:'MOP 35-55',image:'images/food5.png'},
+    {id:'r11',name:'坤记糕品',nameEn:'Kun Tak',cuisine:'手信',desc:'百年糕饼老店，白糖糕、马拉糕、椰汁糕',stars:3,addr:'神父街38号',lat:22.1930,lng:113.5425,price:'MOP 15-30',image:'images/food9.png'},
+    {id:'r12',name:'杨六牛杂',nameEn:'Yeung Luk',cuisine:'其他',desc:'秘制牛杂，软烂入味，配上甜面酱绝配',stars:4,addr:'十月五日街77号',lat:22.1955,lng:113.5415,price:'MOP 45-65',image:'images/food8.png'},
+    {id:'r13',name:'荣记豆腐面食',nameEn:'Weng Kei',cuisine:'粥粉面',desc:'手工豆腐与鲜虾云吞面，实惠又美味',stars:3,addr:'圣保禄街58号',lat:22.1947,lng:113.5393,price:'MOP 30-45',image:'images/food5.png'},
+    {id:'r14',name:'六记粥面',nameEn:'Luk Kee',cuisine:'粥粉面',desc:'深夜粥面档，水蟹粥与鲜虾粥暖胃首选',stars:4,addr:'渡船街51B号',lat:22.1960,lng:113.5412,price:'MOP 50-80',image:'images/food2.png'},
+    {id:'r15',name:'柠檬车露',nameEn:'Lemoncello',cuisine:'甜品',desc:'手工意式雪糕，柠檬与芒果口味最受欢迎',stars:4,addr:'氹仔官也街110A号',lat:22.1564,lng:113.5554,price:'MOP 35-50',image:'images/food10.png'},
+    {id:'r16',name:'熊猫小厨',nameEn:'Panda Chef',cuisine:'茶餐厅',type:'茶餐厅',desc:'本地人推荐的港式茶餐厅，菠萝油与丝袜奶茶',stars:3,addr:'区长街7号',lat:22.1933,lng:113.5428,price:'MOP 35-55',image:'images/food5.png'},
+    {id:'r17',name:'大利咖啡室',nameEn:'Trattoria',cuisine:'葡国菜',desc:'正宗葡国餐，非洲鸡与葡式焗鸭饭',stars:4,addr:'阿布雷乌努内斯街7号',lat:22.1938,lng:113.5435,price:'MOP 80-150',image:'images/food4.png'},
+    {id:'r18',name:'巴黎人法式料理',nameEn:'Parisian Macao',cuisine:'葡国菜',desc:'高端法式料理，位于巴黎人酒店内',stars:5,addr:'巴黎人酒店',lat:22.1460,lng:113.5680,price:'MOP 300-800',image:'images/food4.png'}
   ];
 }
 
@@ -592,7 +602,7 @@ function goPage(pageId){
   if(pageId==='page-home') updateHomeStats();
   if(pageId==='page-nfc'){ renderNFCSlots(); renderRewards(); renderWonPrizes(); updateSpinButton(); }
   if(pageId==='page-print') renderPrint();
-  if(pageId==='page-shop') renderShops();
+  if(pageId==='page-shop') setTimeout(()=>{ initShopMap(); renderShops(); }, 200);
 }
 
 // ==================== TOAST ====================
@@ -687,11 +697,19 @@ function doLogout(){
 }
 
 function promptAdmin(){
-  const pw = prompt('请输入管理密码：');
+  const pw = prompt('请输入管理员密码：');
   if(pw === 'admin123'){
     is_admin = true;
-    showToast('🔓 管理员模式已开启');
+    // Set up admin virtual user state
+    state.user = true;
+    state.userId = 'ADMIN';
+    state.performance = 'xue';
+    state.seat = '000';
+    state.barcode = '000000';
+    saveState();
     document.getElementById('admin-panel-btn').style.display = 'block';
+    showToast('🔓 管理员模式已开启');
+    goPage('page-home');
   } else if(pw !== null){
     showToast('❌ 密码错误');
   }
@@ -703,7 +721,11 @@ function updateHomeStats(){
   document.getElementById('stat-checkins').textContent = checkins;
   document.getElementById('stat-prints').textContent = state.printCount;
   if(state.user){
-    document.getElementById('home-ticket-id').textContent = `🎫 ${state.userId || (state.performance||'').toUpperCase()+'-'+state.seat}`;
+    if(is_admin && state.userId === 'ADMIN'){
+      document.getElementById('home-ticket-id').textContent = '🔓 管理员模式';
+    } else {
+      document.getElementById('home-ticket-id').textContent = `🎫 ${state.userId || (state.performance||'').toUpperCase()+'-'+state.seat}`;
+    }
     document.getElementById('admin-panel-btn').style.display = is_admin ? 'block' : 'none';
   }
 }
@@ -749,10 +771,26 @@ function toggleShopCheckin(id){
 function shopToPhoto(idx){
   const shop = state.shops[idx];
   if(!shop) return;
-  goPage('page-photo');
-  setTimeout(()=>{
-    if(photoMap) photoMap.setView([shop.lat, shop.lng], 16);
-  },300);
+  if(!shopMap) initShopMap();
+  shopMap.setView([shop.lat, shop.lng], 16);
+  setTimeout(()=>{ if(shopMap) shopMap.invalidateSize(); }, 100);
+  showToast('📍 已定位到 ' + shop.name);
+}
+
+function initShopMap(){
+  if(shopMap) { shopMap.invalidateSize(); return; }
+  shopMap = L.map('shop-map',{zoomControl:true}).setView([22.165, 113.555], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(shopMap);
+  renderShopMarkers();
+}
+
+function renderShopMarkers(){
+  if(!shopMap) return;
+  state.shops.forEach((shop,i)=>{
+    const marker = L.marker([shop.lat,shop.lng]).addTo(shopMap);
+    const checked = state.shopCheckins && state.shopCheckins[shop.id];
+    marker.bindPopup(`<b>${shop.name}</b><br>${shop.type}<br>打卡 ${shop.checkins||0} 次<br>${checked?'<span style="color:green">✅ 已打卡</span>':'<span style="color:#f5c542">未打卡</span>'}`);
+  });
 }
 </script>
 <script>
@@ -801,21 +839,72 @@ function goToSpot(idx){
 }
 
 function renderTemplates(){
-  const grid = document.getElementById('tpl-grid');
-  // Border templates
-  let tpls = [
-    {id:'tile',name:'葡式瓷砖',emoji:'🔷',type:'border'},
-    {id:'pauls',name:'大三巴剪影',emoji:'🏛️',type:'border'}
-  ];
-  // Performance icon templates
-  const perfIcons = {
-    xue:[{id:'xue1',name:'👑 王冠',emoji:'👑'},{id:'xue2',name:'🎤 话筒',emoji:'🎤'},{id:'xue3',name:'🎵 音符',emoji:'🎵'},{id:'xue4',name:'🐾 足迹',emoji:'🐾'}],
-    tnt:[{id:'tnt1',name:'👑 加冠',emoji:'👑'},{id:'tnt2',name:'🎊 庆典',emoji:'🎊'},{id:'tnt3',name:'🎀 丝带',emoji:'🎀'},{id:'tnt4',name:'🎊 欢呼',emoji:'🎊'}],
-    zs:[{id:'zs1',name:'⭐ 星光',emoji:'⭐'},{id:'zs2',name:'☁️ 云朵',emoji:'☁️'},{id:'zs3',name:'🎤 深情',emoji:'🎤'},{id:'zs4',name:'🌙 月光',emoji:'🌙'}]
-  };
   const perf = state.performance || 'xue';
-  if(perfIcons[perf]) tpls = tpls.concat(perfIcons[perf]);
-  grid.innerHTML = tpls.map(t=>`<div class="tpl-item ${selectedTemplate===t.id?'active':''}" onclick="selectTemplate('${t.id}')"><div class="emoji">${t.emoji}</div><div>${t.name}</div></div>`).join('');
+  const tplSection = document.querySelector('.photo-tpl-section') || document.getElementById('tpl-grid')?.parentElement;
+  if(!tplSection) return;
+  
+  const categories = {
+    border_macau: {
+      name: '🏛️ 澳门边框',
+      items: [
+        {id:'tile', name:'葡式花砖边框', preview:'border_tile.png'},
+        {id:'pauls', name:'Q版大三巴边框', preview:'border_pauls.png'},
+        {id:'roadsign', name:'澳门路牌边框', preview:'border_road.png'},
+        {id:'foodframe', name:'特色美食边框', preview:'border_food.png'}
+      ]
+    },
+    border_perf: {
+      name: '🎤 演出边框',
+      items: perf === 'xue' ? [
+        {id:'xue_beast', name:'万兽之王边框', preview:'border_beast.png'},
+        {id:'xue_crown', name:'兽王冠边框', preview:'border_crown.png'}
+      ] : perf === 'tnt' ? [
+        {id:'tnt_crown', name:'加冠礼边框', preview:'border_tnt_crown.png'},
+        {id:'tnt_doll', name:'虚拟人偶边框', preview:'border_doll.png'}
+      ] : [
+        {id:'zs_star', name:'星星边框', preview:'border_star.png'},
+        {id:'zs_moon', name:'月光边框', preview:'border_moon.png'}
+      ]
+    },
+    embed_macau: {
+      name: '🌺 澳门海报',
+      items: [
+        {id:'embed_pauls_poster', name:'大三巴海报模版'},
+        {id:'embed_macau_poster', name:'澳门风情海报'},
+        {id:'embed_tile_poster', name:'花砖文艺海报'}
+      ]
+    },
+    embed_perf: {
+      name: '🎵 演出海报',
+      items: perf === 'xue' ? [
+        {id:'embed_beast_poster', name:'万兽之王海报'},
+        {id:'embed_xue_poster', name:'薛之谦主题海报'}
+      ] : perf === 'tnt' ? [
+        {id:'embed_tnt_poster', name:'加冠礼海报'},
+        {id:'embed_crown_poster', name:'青春加冠海报'}
+      ] : [
+        {id:'embed_deep_poster', name:'深深的海报'},
+        {id:'embed_zs_poster', name:'周深主题海报'}
+      ]
+    }
+  };
+  
+  let html = '<div class="tpl-categories">';
+  for(const [catKey, cat] of Object.entries(categories)){
+    html += `<div class="tpl-cat-group" data-cat="${catKey}">`;
+    html += `<h4 class="tpl-cat-title">${cat.name}</h4>`;
+    html += `<div class="tpl-grid">`;
+    cat.items.forEach(tpl=>{
+      const active = selectedTemplate === tpl.id ? ' active' : '';
+      html += `<div class="tpl-item${active}" onclick="selectTemplate('${tpl.id}')" data-tpl-id="${tpl.id}">`;
+      html += `<div class="tpl-preview" style="background:linear-gradient(135deg,var(--deep-blue),var(--gold));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;padding:4px;text-align:center;">${tpl.name}</div>`;
+      html += `<span class="tpl-label">${tpl.name}</span>`;
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  }
+  html += '</div>';
+  tplSection.innerHTML = html;
 }
 
 function selectTemplate(id){
@@ -826,7 +915,24 @@ function selectTemplate(id){
 
 function renderPosePhotos(){
   const grid = document.getElementById('pose-grid');
-  grid.innerHTML = POSE_PHOTOS.map(url=>`<img src="${url}" alt="姿势参考" loading="lazy" onerror="this.style.background='var(--deep-blue)';this.alt='📸'">`).join('');
+  if(!grid) return;
+  const poseData = [
+    {img:'images/pose1.png', title:'地标仰拍', tip:'穿浅色衣服，下午3-5点最佳'},
+    {img:'images/pose2.png', title:'街拍行走', tip:'穿复古风，上午10点前'},
+    {img:'images/pose3.png', title:'美食举牌', tip:'手拿美食，自然微笑'},
+    {img:'images/pose4.png', title:'日落剪影', tip:'黄昏时段，深色衣服'},
+    {img:'images/pose5.png', title:'咖啡小憩', tip:'午后时光，放松姿态'},
+    {img:'images/pose6.png', title:'教堂回眸', tip:'逆光时段，暖色衣服'},
+    {img:'images/pose7.png', title:'场馆打卡', tip:'手持门票或应援物'},
+    {img:'images/pose8.png', title:'码头远望', tip:'白色衣服，日落前1小时'},
+    {img:'images/pose9.png', title:'复古风情', tip:'旗袍或复古风，上午光线'}
+  ];
+  grid.innerHTML = poseData.map(p => `
+    <div class="pose-item">
+      <img src="${p.img}" alt="${p.title}" onerror="this.style.background='linear-gradient(135deg,#1a2a3a,#f5c542)';this.alt='📸';this.style.display='flex';this.style.alignItems='center';this.style.justifyContent='center';this.style.fontSize='24px';">
+      <div class="pose-info"><b>${p.title}</b><small>${p.tip}</small></div>
+    </div>
+  `).join('');
 }
 
 function startCapture(){
@@ -871,24 +977,24 @@ function applyTemplateAndShow(imgSrc){
 <script>
 // ==================== NFC CARD COLLECTION ====================
 const MACAU_CARDS = [
-  {id:'mc1',name:'大三巴牌坊',emoji:'🏛️',bg:'linear-gradient(135deg,#1a3a5c,#2a5a7c)',image:'https://images.unsplash.com/photo-1585664819886-0a9c7d6b9e8c?w=400&h=300&fit=crop'},
-  {id:'mc2',name:'议事亭前地',emoji:'🎭',bg:'linear-gradient(135deg,#2a4a3a,#3a6a5a)',image:'https://images.unsplash.com/photo-1599999413215-56e5b9a9d4c8?w=400&h=300&fit=crop'},
-  {id:'mc3',name:'澳门塔',emoji:'🗼',bg:'linear-gradient(135deg,#1a2a4a,#3a4a6a)',image:'https://images.unsplash.com/photo-1570211776045-3c1c8e8b8f4e?w=400&h=300&fit=crop'},
-  {id:'mc4',name:'官也街',emoji:'🍜',bg:'linear-gradient(135deg,#3a2a1a,#5a4a3a)',image:'https://images.unsplash.com/photo-1590559899731-a382839e4556?w=400&h=300&fit=crop'},
-  {id:'mc5',name:'路环码头',emoji:'🌊',bg:'linear-gradient(135deg,#0a3a5a,#2a5a7a)',image:'https://images.unsplash.com/photo-1555353540-64580b51c258?w=400&h=300&fit=crop'},
-  {id:'mc6',name:'玫瑰堂',emoji:'💒',bg:'linear-gradient(135deg,#4a2a3a,#6a4a5a)',image:'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=300&fit=crop'},
-  {id:'mc7',name:'福隆新街',emoji:'🏮',bg:'linear-gradient(135deg,#5a1a1a,#7a3a3a)',image:'https://images.unsplash.com/photo-1587502537107-50c30e23b200?w=400&h=300&fit=crop'},
-  {id:'mc8',name:'大赛车博物馆',emoji:'🏎️',bg:'linear-gradient(135deg,#2a2a3a,#4a4a5a)',image:'https://images.unsplash.com/photo-1562618817-4d0ad1216b5b?w=400&h=300&fit=crop'},
-  {id:'mc9',name:'妈阁庙',emoji:'🕯️',bg:'linear-gradient(135deg,#3a3a1a,#5a5a3a)',image:'https://images.unsplash.com/photo-1517141466164-60c74e3a28c0?w=400&h=300&fit=crop'},
-  {id:'mc10',name:'东望洋灯塔',emoji:'🗺️',bg:'linear-gradient(135deg,#1a3a3a,#3a5a5a)',image:'https://images.unsplash.com/photo-1551218808-94e220e084d2?w=400&h=300&fit=crop'}
+  {id:'mc1',name:'大三巴牌坊',emoji:'🏛️',bg:'linear-gradient(135deg,#1a3a5c,#2a5a7c)',image:'images/card_mc1.png'},
+  {id:'mc2',name:'议事亭前地',emoji:'🎭',bg:'linear-gradient(135deg,#2a4a3a,#3a6a5a)',image:'images/card_mc2.png'},
+  {id:'mc3',name:'澳门塔',emoji:'🗼',bg:'linear-gradient(135deg,#1a2a4a,#3a4a6a)',image:'images/card_mc3.png'},
+  {id:'mc4',name:'官也街',emoji:'🍜',bg:'linear-gradient(135deg,#3a2a1a,#5a4a3a)',image:'images/card_mc4.png'},
+  {id:'mc5',name:'路环码头',emoji:'🌊',bg:'linear-gradient(135deg,#0a3a5a,#2a5a7a)',image:'images/card_mc5.png'},
+  {id:'mc6',name:'玫瑰堂',emoji:'💒',bg:'linear-gradient(135deg,#4a2a3a,#6a4a5a)',image:'images/card_mc6.png'},
+  {id:'mc7',name:'福隆新街',emoji:'🏮',bg:'linear-gradient(135deg,#5a1a1a,#7a3a3a)',image:'images/card_mc7.png'},
+  {id:'mc8',name:'大赛车博物馆',emoji:'🏎️',bg:'linear-gradient(135deg,#2a2a3a,#4a4a5a)',image:'images/card_mc8.png'},
+  {id:'mc9',name:'妈阁庙',emoji:'🕯️',bg:'linear-gradient(135deg,#3a3a1a,#5a5a3a)',image:'images/card_mc9.png'},
+  {id:'mc10',name:'东望洋灯塔',emoji:'🗺️',bg:'linear-gradient(135deg,#1a3a3a,#3a5a5a)',image:'images/card_mc10.png'}
 ];
 
 const PERF_IMAGES = [
-  'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&h=300&fit=crop',
-  'https://images.unsplash.com/photo-1540039155733-5bb30b5daa58?w=400&h=300&fit=crop'
+  'images/card_perf1.png',
+  'images/card_perf2.png',
+  'images/card_perf3.png',
+  'images/card_perf4.png',
+  'images/card_perf5.png'
 ];
 const PERF_CARDS_MAP = {
   xue:[
@@ -930,11 +1036,11 @@ const PERF_CARDS_MAP = {
 };
 
 const RARE_CARDS = [
-  {id:'rare1',name:'澳门全景卡',emoji:'🌅',bg:'linear-gradient(135deg,#f5c542,#e8a820)',rare:true,image:'https://images.unsplash.com/photo-1515405295579-ba72c95ce0f6?w=400&h=300&fit=crop'},
-  {id:'rare2',name:'演唱会联名卡',emoji:'🎫',bg:'linear-gradient(135deg,#e8a820,#d4941a)',rare:true,image:'https://images.unsplash.com/photo-1557683316-973673baf926?w=400&h=300&fit=crop'},
-  {id:'rare3',name:'明星稀有卡',emoji:'⭐',bg:'linear-gradient(135deg,#f5d562,#f5c542)',rare:true,image:'https://images.unsplash.com/photo-1515405295579-ba72c95ce0f6?w=400&h=300&fit=crop'},
-  {id:'rare4',name:'双城纪念卡',emoji:'🏙️',bg:'linear-gradient(135deg,#d4941a,#c08010)',rare:true,image:'https://images.unsplash.com/photo-1557683316-973673baf926?w=400&h=300&fit=crop'},
-  {id:'rare5',name:'专属ID卡',emoji:'💎',bg:'linear-gradient(135deg,#f5e582,#f5c542)',rare:true,image:'https://images.unsplash.com/photo-1515405295579-ba72c95ce0f6?w=400&h=300&fit=crop'}
+  {id:'rare1',name:'澳门全景卡',emoji:'🌅',bg:'linear-gradient(135deg,#f5c542,#e8a820)',rare:true,image:'images/card_rare1.png'},
+  {id:'rare2',name:'演唱会联名卡',emoji:'🎫',bg:'linear-gradient(135deg,#e8a820,#d4941a)',rare:true,image:'images/card_rare2.png'},
+  {id:'rare3',name:'明星稀有卡',emoji:'⭐',bg:'linear-gradient(135deg,#f5d562,#f5c542)',rare:true,image:'images/card_rare3.png'},
+  {id:'rare4',name:'双城纪念卡',emoji:'🏙️',bg:'linear-gradient(135deg,#d4941a,#c08010)',rare:true,image:'images/card_rare4.png'},
+  {id:'rare5',name:'专属ID卡',emoji:'💎',bg:'linear-gradient(135deg,#f5e582,#f5c542)',rare:true,image:'images/card_rare5.png'}
 ];
 
 function getCardPool(){
@@ -1160,12 +1266,12 @@ simulateNFC = function(){
 // ==================== FOOD MAP MODULE ====================
 const FOOD_CATEGORIES = ['全部','葡国菜','茶餐厅','甜品','手信','粥粉面','其他'];
 const FOOD_IMGS = {
-  '甜品':'https://images.unsplash.com/photo-1504680177321-2e4f86f9d88e?w=400&h=300&fit=crop',
-  '茶餐厅':'https://images.unsplash.com/photo-1569050467447-cece8cc6067b?w=400&h=300&fit=crop',
-  '粥粉面':'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&h=300&fit=crop',
-  '手信':'https://images.unsplash.com/photo-1551218808-94e220e084d2?w=400&h=300&fit=crop',
-  '葡国菜':'https://images.unsplash.com/photo-1551218808-94e220e084d2?w=400&h=300&fit=crop',
-  '其他':'https://images.unsplash.com/photo-1551218808-94e220e084d2?w=400&h=300&fit=crop'
+  '甜品':'images/food1.png',
+  '茶餐厅':'images/food5.png',
+  '粥粉面':'images/food2.png',
+  '手信':'images/food9.png',
+  '葡国菜':'images/food4.png',
+  '其他':'images/food8.png'
 };
 let foodFilter = '全部';
 
@@ -1207,7 +1313,7 @@ function renderFoodList(){
   const rests = state.restaurants || [];
   const filtered = foodFilter==='全部'?rests:rests.filter(r=>r.cuisine===foodFilter);
   list.innerHTML = filtered.map(r=>{
-    const img = FOOD_IMGS[r.cuisine]||FOOD_IMGS['其他'];
+    const img = r.image || FOOD_IMGS[r.cuisine]||FOOD_IMGS['其他'];
     return `<div class="food-item">
       <img class="food-img" src="${img}" alt="${r.name}" onerror="this.style.background='#1a2a3a';this.alt='🍜'">
       <div class="food-info">
@@ -1624,6 +1730,18 @@ const PRIZE_ICONS = {
   '餐饮券':'🍽️','免费小吃':'🍿','酒店代金券':'🏨','澳门旅游塔门票':'🗼',
   '葡式晚餐券':'🍷','文创礼盒':'🎨'
 };
+const PRIZE_IMAGES = {
+  '10元代金券': 'images/card_perf4.png',
+  '精美周边': 'images/card_perf2.png',
+  '应援棒': 'images/card_perf1.png',
+  '签名照': 'images/card_rare3.png',
+  '餐饮券': 'images/food4.png',
+  '免费小吃': 'images/food3.png',
+  '酒店代金券': 'images/card_rare1.png',
+  '澳门旅游塔门票': 'images/card_mc3.png',
+  '葡式晚餐券': 'images/food4.png',
+  '文创礼盒': 'images/card_rare5.png'
+};
 let isSpinning = false;
 
 function updateSpinButton(){
@@ -1703,7 +1821,9 @@ function renderWonPrizes(){
   }
   list.innerHTML = wins.map((w,i)=>{
     const icon = PRIZE_ICONS[w.prize]||'🎁';
+    const imgHtml = PRIZE_IMAGES[w.prize] ? `<img src="${PRIZE_IMAGES[w.prize]}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;" onerror="this.style.display='none'">` : '';
     return `<div class="prize-item">
+      ${imgHtml}
       <span class="prize-icon">${icon}</span>
       <span class="prize-name">${w.prize}</span>
       <button class="prize-qr-btn" onclick="showPrizeQR(${i})">查看二维码</button>
